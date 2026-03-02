@@ -1,0 +1,800 @@
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>Prass - Prompts as a Service</title>  
+    <style>  
+        * {  
+            margin: 0;  
+            padding: 0;  
+            box-sizing: border-box;  
+        }  
+  
+        body {  
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;  
+            background: linear-gradient(135deg, #1a4d2e 0%, #2d5a3d 50%, #1a3a5c 100%);  
+            min-height: 100vh;  
+            color: #333;  
+        }  
+  
+        /* Tartan pattern overlay */  
+        body::before {  
+            content: '';  
+            position: fixed;  
+            top: 0;  
+            left: 0;  
+            right: 0;  
+            bottom: 0;  
+            background-image:   
+                repeating-linear-gradient(  
+                    0deg,  
+                    transparent,  
+                    transparent 40px,  
+                    rgba(255, 200, 50, 0.03) 40px,  
+                    rgba(255, 200, 50, 0.03) 42px  
+                ),  
+                repeating-linear-gradient(  
+                    90deg,  
+                    transparent,  
+                    transparent 40px,  
+                    rgba(255, 200, 50, 0.03) 40px,  
+                    rgba(255, 200, 50, 0.03) 42px  
+                ),  
+                repeating-linear-gradient(  
+                    0deg,  
+                    transparent,  
+                    transparent 80px,  
+                    rgba(200, 50, 50, 0.05) 80px,  
+                    rgba(200, 50, 50, 0.05) 84px  
+                ),  
+                repeating-linear-gradient(  
+                    90deg,  
+                    transparent,  
+                    transparent 80px,  
+                    rgba(200, 50, 50, 0.05) 80px,  
+                    rgba(200, 50, 50, 0.05) 84px  
+                );  
+            pointer-events: none;  
+            z-index: 1;  
+        }  
+  
+        nav {  
+            background: rgba(255, 255, 255, 0.95);  
+            padding: 1rem 2rem;  
+            display: flex;  
+            justify-content: space-between;  
+            align-items: center;  
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);  
+            position: sticky;  
+            top: 0;  
+            z-index: 100;  
+            border-bottom: 4px solid;  
+            border-image: repeating-linear-gradient(  
+                90deg,  
+                #1a4d2e 0px,  
+                #1a4d2e 20px,  
+                #c8322d 20px,  
+                #c8322d 24px,  
+                #1a4d2e 24px,  
+                #1a4d2e 44px,  
+                #d4af37 44px,  
+                #d4af37 48px  
+            ) 1;  
+        }  
+  
+        .logo {  
+            font-size: 1.8rem;  
+            font-weight: bold;  
+            background: linear-gradient(135deg, #1a4d2e, #c8322d);  
+            -webkit-background-clip: text;  
+            -webkit-text-fill-color: transparent;  
+            background-clip: text;  
+        }  
+  
+        .logo span {  
+            font-size: 0.7rem;  
+            display: block;  
+            color: #666;  
+            -webkit-text-fill-color: #666;  
+        }  
+  
+        .nav-links {  
+            display: flex;  
+            gap: 2rem;  
+            list-style: none;  
+        }  
+  
+        .nav-links a {  
+            text-decoration: none;  
+            color: #555;  
+            font-weight: 500;  
+            transition: color 0.3s;  
+            cursor: pointer;  
+        }  
+  
+        .nav-links a:hover {  
+            color: #1a4d2e;  
+        }  
+  
+        .cta-button {  
+            background: linear-gradient(135deg, #1a4d2e, #2d5a3d);  
+            color: white;  
+            border: none;  
+            padding: 0.7rem 1.5rem;  
+            border-radius: 25px;  
+            font-weight: 600;  
+            cursor: pointer;  
+            transition: transform 0.3s, box-shadow 0.3s;  
+        }  
+  
+        .cta-button:hover {  
+            transform: translateY(-2px);  
+            box-shadow: 0 5px 20px rgba(26, 77, 46, 0.4);  
+        }  
+  
+        .hero {  
+            text-align: center;  
+            padding: 3rem 2rem;  
+            color: white;  
+            position: relative;  
+            z-index: 2;  
+        }  
+  
+        .hero h1 {  
+            font-size: 3rem;  
+            margin-bottom: 1rem;  
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);  
+        }  
+  
+        .hero p {  
+            font-size: 1.3rem;  
+            opacity: 0.95;  
+            max-width: 700px;  
+            margin: 0 auto;  
+            line-height: 1.6;  
+        }  
+  
+        .tagline {  
+            font-size: 1.1rem;  
+            margin-top: 1rem;  
+            opacity: 0.9;  
+        }  
+  
+        .badge {  
+            display: inline-block;  
+            background: rgba(255, 255, 255, 0.2);  
+            padding: 0.5rem 1rem;  
+            border-radius: 20px;  
+            font-size: 0.9rem;  
+            margin-top: 1.5rem;  
+            border: 1px solid rgba(255, 255, 255, 0.3);  
+        }  
+  
+        .main-container {  
+            max-width: 1000px;  
+            margin: 0 auto;  
+            padding: 2rem;  
+            position: relative;  
+            z-index: 2;  
+        }  
+  
+        .app-card {  
+            background: white;  
+            border-radius: 20px;  
+            padding: 2rem;  
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);  
+            border-top: 5px solid;  
+            border-image: repeating-linear-gradient(  
+                90deg,  
+                #1a4d2e 0px,  
+                #1a4d2e 30px,  
+                #c8322d 30px,  
+                #c8322d 36px,  
+                #1a4d2e 36px,  
+                #1a4d2e 66px,  
+                #d4af37 66px,  
+                #d4af37 72px  
+            ) 1;  
+        }  
+  
+        .app-intro {  
+            text-align: center;  
+            margin-bottom: 1.5rem;  
+            padding-bottom: 1.5rem;  
+            border-bottom: 1px solid #eee;  
+        }  
+  
+        .app-intro h2 {  
+            color: #1a4d2e;  
+            margin-bottom: 0.5rem;  
+        }  
+  
+        .app-intro p {  
+            color: #666;  
+        }  
+  
+        .prompt-section {  
+            display: grid;  
+            grid-template-columns: 1fr 1fr;  
+            gap: 2rem;  
+            margin-bottom: 1.5rem;  
+        }  
+  
+        @media (max-width: 768px) {  
+            .prompt-section {  
+                grid-template-columns: 1fr;  
+            }  
+              
+            .nav-links {  
+                display: none;  
+            }  
+              
+            .hero h1 {  
+                font-size: 2rem;  
+            }  
+        }  
+  
+        .input-group {  
+            display: flex;  
+            flex-direction: column;  
+        }  
+  
+        .input-group label {  
+            font-weight: 600;  
+            margin-bottom: 0.5rem;  
+            color: #444;  
+        }  
+  
+        .label-subtitle {  
+            font-weight: normal;  
+            font-size: 0.85rem;  
+            color: #888;  
+        }  
+  
+        .input-group textarea {  
+            border: 2px solid #e0e0e0;  
+            border-radius: 12px;  
+            padding: 1rem;  
+            font-size: 1rem;  
+            min-height: 200px;  
+            resize: vertical;  
+            transition: border-color 0.3s;  
+            font-family: inherit;  
+        }  
+  
+        .input-group textarea:focus {  
+            outline: none;  
+            border-color: #1a4d2e;  
+        }  
+  
+        .output-textarea {  
+            background: #f8f9fa;  
+        }  
+  
+        .generate-btn {  
+            width: 100%;  
+            padding: 1rem;  
+            font-size: 1.1rem;  
+            background: linear-gradient(135deg, #1a4d2e, #2d5a3d);  
+            color: white;  
+            border: none;  
+            border-radius: 12px;  
+            cursor: pointer;  
+            font-weight: 600;  
+            transition: transform 0.3s, box-shadow 0.3s;  
+            display: flex;  
+            align-items: center;  
+            justify-content: center;  
+            gap: 0.5rem;  
+        }  
+  
+        .generate-btn:hover:not(:disabled) {  
+            transform: translateY(-2px);  
+            box-shadow: 0 5px 20px rgba(26, 77, 46, 0.4);  
+        }  
+  
+        .generate-btn:disabled {  
+            opacity: 0.7;  
+            cursor: not-allowed;  
+        }  
+  
+        .spinner {  
+            width: 20px;  
+            height: 20px;  
+            border: 3px solid rgba(255, 255, 255, 0.3);  
+            border-top-color: white;  
+            border-radius: 50%;  
+            animation: spin 1s linear infinite;  
+            display: none;  
+        }  
+  
+        @keyframes spin {  
+            to { transform: rotate(360deg); }  
+        }  
+  
+        .features {  
+            display: grid;  
+            grid-template-columns: repeat(3, 1fr);  
+            gap: 1.5rem;  
+            margin-top: 3rem;  
+            padding: 0 2rem 3rem;  
+            max-width: 1000px;  
+            margin-left: auto;  
+            margin-right: auto;  
+            position: relative;  
+            z-index: 2;  
+        }  
+  
+        @media (max-width: 768px) {  
+            .features {  
+                grid-template-columns: 1fr;  
+            }  
+        }  
+  
+        .feature-card {  
+            background: rgba(255, 255, 255, 0.95);  
+            padding: 1.5rem;  
+            border-radius: 15px;  
+            text-align: center;  
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);  
+        }  
+  
+        .feature-card .icon {  
+            font-size: 2.5rem;  
+            margin-bottom: 1rem;  
+        }  
+  
+        .feature-card h3 {  
+            margin-bottom: 0.5rem;  
+            color: #1a4d2e;  
+        }  
+  
+        .feature-card p {  
+            color: #666;  
+            font-size: 0.9rem;  
+            line-height: 1.5;  
+        }  
+  
+        /* Modal Styles */  
+        .modal-overlay {  
+            display: none;  
+            position: fixed;  
+            top: 0;  
+            left: 0;  
+            right: 0;  
+            bottom: 0;  
+            background: rgba(0, 0, 0, 0.6);  
+            z-index: 200;  
+            align-items: center;  
+            justify-content: center;  
+        }  
+  
+        .modal-overlay.active {  
+            display: flex;  
+        }  
+  
+        .modal {  
+            background: white;  
+            border-radius: 20px;  
+            padding: 2rem;  
+            max-width: 600px;  
+            width: 90%;  
+            max-height: 80vh;  
+            overflow-y: auto;  
+            position: relative;  
+            border-top: 5px solid;  
+            border-image: repeating-linear-gradient(  
+                90deg,  
+                #1a4d2e 0px,  
+                #1a4d2e 30px,  
+                #c8322d 30px,  
+                #c8322d 36px,  
+                #1a4d2e 36px,  
+                #1a4d2e 66px,  
+                #d4af37 66px,  
+                #d4af37 72px  
+            ) 1;  
+        }  
+  
+        .modal h2 {  
+            margin-bottom: 1rem;  
+            color: #1a4d2e;  
+        }  
+  
+        .modal p {  
+            color: #555;  
+            line-height: 1.7;  
+            margin-bottom: 1rem;  
+        }  
+  
+        .modal-close {  
+            position: absolute;  
+            top: 1rem;  
+            right: 1rem;  
+            background: none;  
+            border: none;  
+            font-size: 1.5rem;  
+            cursor: pointer;  
+            color: #999;  
+        }  
+  
+        .modal-close:hover {  
+            color: #333;  
+        }  
+  
+        .founder-section {  
+            display: flex;  
+            align-items: center;  
+            gap: 1rem;  
+            margin: 1.5rem 0;  
+            padding: 1rem;  
+            background: #f8f9fa;  
+            border-radius: 10px;  
+        }  
+  
+        .founder-avatar {  
+            width: 80px;  
+            height: 80px;  
+            background: linear-gradient(135deg, #1a4d2e, #2d5a3d);  
+            border-radius: 50%;  
+            display: flex;  
+            align-items: center;  
+            justify-content: center;  
+            font-size: 2rem;  
+            color: white;  
+        }  
+  
+        .founder-info h4 {  
+            color: #1a4d2e;  
+            margin-bottom: 0.25rem;  
+        }  
+  
+        .founder-info p {  
+            margin: 0;  
+            font-size: 0.9rem;  
+        }  
+  
+        .investment-highlights {  
+            background: #f0f7f2;  
+            border-radius: 10px;  
+            padding: 1rem;  
+            margin: 1rem 0;  
+        }  
+  
+        .investment-highlights h4 {  
+            color: #1a4d2e;  
+            margin-bottom: 0.5rem;  
+        }  
+  
+        .investment-highlights ul {  
+            margin-left: 1.5rem;  
+            color: #555;  
+        }  
+  
+        .investment-highlights li {  
+            margin-bottom: 0.5rem;  
+        }  
+  
+        .contact-box {  
+            background: linear-gradient(135deg, #1a4d2e, #2d5a3d);  
+            color: white;  
+            padding: 1rem;  
+            border-radius: 10px;  
+            text-align: center;  
+            margin-top: 1rem;  
+        }  
+  
+        .contact-box p {  
+            color: white;  
+            margin: 0;  
+        }  
+  
+        .contact-box a {  
+            color: #d4af37;  
+            text-decoration: none;  
+            font-weight: bold;  
+        }  
+  
+        .scottish-flag {  
+            display: inline-block;  
+            margin-left: 0.5rem;  
+        }  
+  
+        footer {  
+            text-align: center;  
+            padding: 2rem;  
+            color: rgba(255, 255, 255, 0.8);  
+            font-size: 0.9rem;  
+            position: relative;  
+            z-index: 2;  
+        }  
+  
+        .example-prompts {  
+            background: #f8f9fa;  
+            border-radius: 10px;  
+            padding: 1rem;  
+            margin-top: 1rem;  
+        }  
+  
+        .example-prompts h4 {  
+            color: #1a4d2e;  
+            margin-bottom: 0.5rem;  
+            font-size: 0.9rem;  
+        }  
+  
+        .example-prompts ul {  
+            list-style: none;  
+            font-size: 0.85rem;  
+            color: #666;  
+        }  
+  
+        .example-prompts li {  
+            padding: 0.3rem 0;  
+            cursor: pointer;  
+            transition: color 0.2s;  
+        }  
+  
+        .example-prompts li:hover {  
+            color: #1a4d2e;  
+        }  
+  
+        .example-prompts li::before {  
+            content: '→ ';  
+            color: #c8322d;  
+        }  
+    </style>  
+</head>  
+<body>  
+    <nav>  
+        <div class="logo">  
+            Prass  
+            <span>Prompts as a Service™</span>  
+        </div>  
+        <ul class="nav-links">  
+            <li><a onclick="openModal('about')">About</a></li>  
+            <li><a onclick="openModal('howItWorks')">How It Works</a></li>  
+            <li><a onclick="openModal('investors')">Investors</a></li>  
+            <li><a onclick="openModal('privacy')">Privacy</a></li>  
+        </ul>  
+        <button class="cta-button" onclick="openModal('investors')">Invest in Prass</button>  
+    </nav>  
+  
+    <section class="hero">  
+        <h1>🏴󠁧󠁢󠁳󠁣󠁴󠁿 Plain English to Perfect Prompts</h1>  
+        <p>Not a coder? Not a "prompt engineer"? No problem. Just describe what you want in plain English, and Prass transforms it into an optimised prompt for any Large Language Model.</p>  
+        <p class="tagline"><em>Because talking to AI shouldn't require a computer science degree.</em></p>  
+        <div class="badge">🚀 Pre-Seed Stage • Seeking First Round Investment</div>  
+    </section>  
+  
+    <div class="main-container">  
+        <div class="app-card">  
+            <div class="app-intro">  
+                <h2>Transform Your Ideas Into LLM-Ready Prompts</h2>  
+                <p>Type what you want in everyday language. We'll craft a prompt that gets results.</p>  
+            </div>  
+            <div class="prompt-section">  
+                <div class="input-group">  
+                    <label>📝 Your Request <span class="label-subtitle">(Plain English)</span></label>  
+                    <textarea id="inputPrompt" placeholder="Describe what you want in your own words...  
+  
+For example:  
+• 'I need help writing a CV for a marketing job'  
+• 'Make me a simple website for my bakery'  
+• 'Help me plan a birthday party for a 7 year old'"></textarea>  
+                    <div class="example-prompts">  
+                        <h4>Try these examples:</h4>  
+                        <ul>  
+                            <li onclick="setExample('Write me an email to complain about a late delivery')">Write me an email to complain about a late delivery</li>  
+                            <li onclick="setExample('Create a meal plan for someone who wants to eat healthier')">Create a meal plan for someone who wants to eat healthier</li>  
+                            <li onclick="setExample('Make a space invaders game')">Make a space invaders game</li>  
+                        </ul>  
+                    </div>  
+                </div>  
+                <div class="input-group">  
+                    <label>✨ Your LLM Prompt <span class="label-subtitle">(Ready to use)</span></label>  
+                    <textarea id="outputPrompt" class="output-textarea" readonly placeholder="Your optimised prompt will appear here...  
+  
+Simply copy and paste this into ChatGPT, Claude, or any other AI assistant."></textarea>  
+                </div>  
+            </div>  
+            <button class="generate-btn" id="generateBtn" onclick="generatePrompt()">  
+                <span class="spinner" id="spinner"></span>  
+                <span id="btnText">🚀 Generate My Prompt</span>  
+            </button>  
+        </div>  
+    </div>  
+  
+    <div class="features">  
+        <div class="feature-card">  
+            <div class="icon">🗣️</div>  
+            <h3>Plain English Input</h3>  
+            <p>No jargon, no special syntax. Just describe what you need like you're talking to a friend. We handle the technical bit.</p>  
+        </div>  
+        <div class="feature-card">  
+            <div class="icon">🎯</div>  
+            <h3>Optimised Output</h3>  
+            <p>Get prompts structured to work effectively with ChatGPT, Claude, Gemini, and other popular AI assistants.</p>  
+        </div>  
+        <div class="feature-card">  
+            <div class="icon">🔒</div>  
+            <h3>Private & Secure</h3>  
+            <p>Your requests are encrypted and never stored or shared. What you type stays between you and your browser.</p>  
+        </div>  
+    </div>  
+  
+    <!-- Modals -->  
+    <div class="modal-overlay" id="aboutModal">  
+        <div class="modal">  
+            <button class="modal-close" onclick="closeModal('about')">&times;</button>  
+            <h2>About Prass 🏴󠁧󠁢󠁳󠁣󠁴󠁿</h2>  
+            <p>Prass (Prompts as a Service) was born from a simple observation: millions of people want to use AI tools like ChatGPT, but struggle to get the results they're looking for because "prompt engineering" has become a skill in itself.</p>  
+            <p>We believe that shouldn't be the case. You shouldn't need to learn special techniques just to ask a computer to help you write an email or plan an event.</p>  
+            <p>Prass bridges that gap. Type what you want in plain English—the way you'd explain it to a colleague—and we'll format it into a prompt that AI tools understand.</p>  
+              
+            <div class="founder-section">  
+                <div class="founder-avatar">👨‍💻</div>  
+                <div class="founder-info">  
+                    <h4>John Page</h4>  
+                    <p>Founder & Developer</p>  
+                    <p style="font-size: 0.85rem; color: #888;">Based in Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿</p>  
+                </div>  
+            </div>  
+              
+            <p>Prass is proudly developed in Scotland, built with the belief that powerful technology should be accessible to everyone—not just those with technical backgrounds.</p>  
+        </div>  
+    </div>  
+  
+    <div class="modal-overlay" id="howItWorksModal">  
+        <div class="modal">  
+            <button class="modal-close" onclick="closeModal('howItWorks')">&times;</button>  
+            <h2>How It Works</h2>  
+            <p><strong>It's as simple as 1-2-3:</strong></p>  
+            <p>📝 <strong>Step 1: Describe Your Need</strong><br>  
+            Type what you want in the left box using everyday language. No special formatting required—just explain what you're trying to accomplish.</p>  
+            <p>⚡ <strong>Step 2: Click Generate</strong><br>  
+            Hit the "Generate My Prompt" button and give us a moment to work our magic.</p>  
+            <p>📋 <strong>Step 3: Copy & Use</strong><br>  
+            Your optimised prompt appears in the right box. Simply copy it and paste it into your favourite AI tool—ChatGPT, Claude, Gemini, or any other.</p>  
+            <p style="background: #f0f7f2; padding: 1rem; border-radius: 10px; margin-top: 1rem;">  
+                <strong>💡 Why does this help?</strong><br>  
+                AI assistants respond better to prompts that are structured in certain ways. Prass handles that structure for you, so you can focus on <em>what</em> you want rather than <em>how</em> to ask for it.  
+            </p>  
+        </div>  
+    </div>  
+  
+    <div class="modal-overlay" id="investorsModal">  
+        <div class="modal">  
+            <button class="modal-close" onclick="closeModal('investors')">&times;</button>  
+            <h2>Investment Opportunity 💼</h2>  
+            <p>Prass is currently at the <strong>pre-seed stage</strong> and seeking its first round of investment to accelerate development and bring this tool to a wider audience.</p>  
+              
+            <div class="investment-highlights">  
+                <h4>The Opportunity</h4>  
+                <ul>  
+                    <li>AI tools are being adopted by millions, but usability remains a barrier</li>  
+                    <li>"Prompt engineering" has become an unnecessary skill gap</li>  
+                    <li>Massive market of non-technical users who want AI assistance</li>  
+                    <li>First-mover opportunity in the "prompt simplification" space</li>  
+                </ul>  
+            </div>  
+  
+            <div class="investment-highlights">  
+                <h4>What We're Building</h4>  
+                <ul>  
+                    <li>Simple, accessible interface for everyday users</li>  
+                    <li>Privacy-first approach—no data collection or storage</li>  
+                    <li>Scalable technology with low operational costs</li>  
+                    <li>Potential for B2B and enterprise applications</li>  
+                </ul>  
+            </div>  
+  
+            <div class="founder-section">  
+                <div class="founder-avatar">👨‍💻</div>  
+                <div class="founder-info">  
+                    <h4>John Page</h4>  
+                    <p>Founder & Solo Developer</p>  
+                    <p style="font-size: 0.85rem; color: #888;">Building from Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿</p>  
+                </div>  
+            </div>  
+  
+            <div class="contact-box">  
+                <p>Interested in learning more about investing in Prass?</p>  
+                <p style="margin-top: 0.5rem;"><a href="mailto:invest@prass.ai">invest@prass.ai</a></p>  
+            </div>  
+        </div>  
+    </div>  
+  
+    <div class="modal-overlay" id="privacyModal">  
+        <div class="modal">  
+            <button class="modal-close" onclick="closeModal('privacy')">&times;</button>  
+            <h2>🔒 Privacy & Security</h2>  
+            <p><strong>Your privacy matters to us. Here's our commitment:</strong></p>  
+              
+            <p>✅ <strong>Your Data Is Not Stored</strong><br>  
+            The text you enter is processed and then discarded. We do not maintain logs or databases of your requests or the prompts we generate.</p>  
+              
+            <p>✅ <strong>Your Data Is Not Used for Training</strong><br>  
+            Your inputs and outputs are never used to train any machine learning models or AI systems. Your requests remain your own.</p>  
+              
+            <p>✅ <strong>Your Data Is Not Shared</strong><br>  
+            We do not share, sell, or transfer your data to any third parties. Full stop.</p>  
+              
+            <p>✅ <strong>All Communications Are Encrypted</strong><br>  
+            Data transmitted to and from Prass is protected using industry-standard TLS encryption, ensuring your information is secure in transit.</p>  
+              
+            <p style="margin-top: 1.5rem; padding: 1rem; background: #f0f7f2; border-radius: 10px;">  
+                <strong>🛡️ Our Philosophy</strong><br>  
+                We believe privacy and useful technology aren't mutually exclusive. Prass is designed to help you without compromising your personal information. Simple as that.  
+            </p>  
+  
+            <p style="font-size: 0.85rem; color: #888; margin-top: 1rem;">  
+                Questions about our privacy practices? Contact us at <a href="mailto:privacy@prass.ai" style="color: #1a4d2e;">privacy@prass.ai</a>  
+            </p>  
+        </div>  
+    </div>  
+  
+    <footer>  
+        <p>© 2024 Prass • Developed with ❤️ in Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿</p>  
+        <p style="margin-top: 0.5rem; font-size: 0.8rem; opacity: 0.7;">Prompts as a Service™ • Making AI accessible to everyone</p>  
+    </footer>  
+  
+    <script>  
+        function generatePrompt() {  
+            const input = document.getElementById('inputPrompt').value;  
+            const output = document.getElementById('outputPrompt');  
+            const btn = document.getElementById('generateBtn');  
+            const spinner = document.getElementById('spinner');  
+            const btnText = document.getElementById('btnText');  
+  
+            if (!input.trim()) {  
+                alert('Please enter a request first!');  
+                return;  
+            }  
+  
+            // Disable button and show spinner  
+            btn.disabled = true;  
+            spinner.style.display = 'block';  
+            btnText.textContent = 'Generating...';  
+  
+            // Simulate processing time  
+            setTimeout(() => {  
+                output.value = input;  
+                btn.disabled = false;  
+                spinner.style.display = 'none';  
+                btnText.textContent = '🚀 Generate My Prompt';  
+            }, 3000);  
+        }  
+  
+        function setExample(text) {  
+            document.getElementById('inputPrompt').value = text;  
+        }  
+  
+        function openModal(name) {  
+            document.getElementById(name + 'Modal').classList.add('active');  
+        }  
+  
+        function closeModal(name) {  
+            document.getElementById(name + 'Modal').classList.remove('active');  
+        }  
+  
+        // Close modal when clicking outside  
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {  
+            overlay.addEventListener('click', (e) => {  
+                if (e.target === overlay) {  
+                    overlay.classList.remove('active');  
+                }  
+            });  
+        });  
+  
+        // Close modal with Escape key  
+        document.addEventListener('keydown', (e) => {  
+            if (e.key === 'Escape') {  
+                document.querySelectorAll('.modal-overlay').forEach(overlay => {  
+                    overlay.classList.remove('active');  
+                });  
+            }  
+        });  
+    </script>  
+</body>  
+</html>  
